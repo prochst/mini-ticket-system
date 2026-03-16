@@ -14,7 +14,7 @@ export const config = {
   jwt: {
     secret: process.env.JWT_SECRET || 'dev-secret',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'dev-refresh-secret',
-    expiresIn: '15m',
-    refreshExpiresIn: '7d',
+    expiresIn: 900, // 15 minutes in seconds
+    refreshExpiresIn: 604800, // 7 days in seconds
   },
 };

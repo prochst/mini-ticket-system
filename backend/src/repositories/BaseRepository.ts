@@ -7,20 +7,20 @@ export class BaseRepository<T extends Model> {
     return this.modelClass
       .query()
       .findById(id)
-      .where('organization_id', organizationId);
+      .where('organization_id', organizationId) as unknown as T | undefined;
   }
 
   async findAll(organizationId: string): Promise<T[]> {
     return this.modelClass
       .query()
-      .where('organization_id', organizationId);
+      .where('organization_id', organizationId) as unknown as T[];
   }
 
   async create(data: Partial<T>): Promise<T> {
     return this.modelClass
       .query()
       .insert(data)
-      .returning('*') as Promise<T>;
+      .returning('*') as unknown as Promise<T>;
   }
 
   async update(id: string, organizationId: string, data: Partial<T>): Promise<T | undefined> {
@@ -30,7 +30,7 @@ export class BaseRepository<T extends Model> {
 
     return this.modelClass
       .query()
-      .patchAndFetchById(id, data);
+      .patchAndFetchById(id, data) as unknown as T;
   }
 
   async delete(id: string, organizationId: string): Promise<number> {
@@ -38,6 +38,6 @@ export class BaseRepository<T extends Model> {
       .query()
       .delete()
       .where('id', id)
-      .where('organization_id', organizationId);
+      .where('organization_id', organizationId) as unknown as number;
   }
 }
