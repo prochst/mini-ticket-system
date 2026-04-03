@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { TicketPriority, TicketStatus } from '../models/Ticket';
 
 export interface UserRecord {
   id: string;
@@ -12,6 +13,19 @@ export interface UserRecord {
 export interface OrganizationRecord {
   id: string;
   name: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TicketRecord {
+  id: string;
+  title: string;
+  description?: string | null;
+  status: TicketStatus;
+  priority: TicketPriority;
+  organization_id: string;
+  created_by_id: string;
+  assigned_to_id?: string | null;
   created_at: string;
   updated_at: string;
 }

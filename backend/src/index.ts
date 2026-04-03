@@ -4,11 +4,14 @@ import './database/connection'; // Initialize Objection.js
 import routes from './routes';
 import { errorHandler } from './middleware/errorHandler';
 import { config } from './config';
+import { setupSwagger } from './swagger';
 
 const app = express();
 
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
+
+setupSwagger(app);
 
 app.use('/api', routes);
 
