@@ -17,9 +17,9 @@ export async function seed(knex: Knex): Promise<void> {
   const hash = await bcrypt.hash(PASSWORD, 10);
 
   await knex('users').insert([
-    { id: 'u0000000-0000-0000-0000-000000000001', email: 'alice@acme.com', name: 'Alice Johnson', password_hash: hash, organization_id: ORGS[0].id },
-    { id: 'u0000000-0000-0000-0000-000000000002', email: 'bob@acme.com', name: 'Bob Smith', password_hash: hash, organization_id: ORGS[0].id },
-    { id: 'u0000000-0000-0000-0000-000000000003', email: 'charlie@globex.com', name: 'Charlie Brown', password_hash: hash, organization_id: ORGS[1].id },
-    { id: 'u0000000-0000-0000-0000-000000000004', email: 'diana@globex.com', name: 'Diana Prince', password_hash: hash, organization_id: ORGS[1].id },
+    { id: '00000000-0000-0000-0000-000000000001', email: 'alice@acme.com', name: 'Alice Johnson', password_hash: hash, organization_id: ORGS[0].id },
+    { id: '00000000-0000-0000-0000-000000000002', email: 'bob@acme.com', name: 'Bob Smith', password_hash: hash, organization_id: ORGS[0].id },
+    { id: '00000000-0000-0000-0000-000000000003', email: 'charlie@globex.com', name: 'Charlie Brown', password_hash: hash, organization_id: ORGS[1].id },
+    { id: '00000000-0000-0000-0000-000000000004', email: 'diana@globex.com', name: 'Diana Prince', password_hash: hash, organization_id: ORGS[1].id },
   ]);
 }
