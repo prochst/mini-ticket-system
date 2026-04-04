@@ -1,6 +1,18 @@
 import { Request } from 'express';
 import { TicketPriority, TicketStatus } from '../models/Ticket';
 
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  meta: PaginationMeta;
+}
+
 export interface UserRecord {
   id: string;
   email: string;

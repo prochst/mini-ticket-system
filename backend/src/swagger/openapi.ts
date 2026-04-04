@@ -12,6 +12,7 @@ export const openApiSpec = {
   tags: [
     { name: 'Auth', description: 'Authentication operations' },
     { name: 'Tickets', description: 'Operations for managing tickets' },
+    { name: 'Users', description: 'Organization-scoped user directory operations' },
   ],
   components: {
     securitySchemes: {
@@ -59,6 +60,16 @@ export const openApiSpec = {
           email: { type: 'string', format: 'email' },
           name: { type: 'string' },
           organization_id: { type: 'string', format: 'uuid' },
+        },
+      },
+      PaginationMeta: {
+        type: 'object',
+        required: ['page', 'pageSize', 'total', 'totalPages'],
+        properties: {
+          page: { type: 'integer', minimum: 1, example: 1 },
+          pageSize: { type: 'integer', enum: [10, 25, 50], example: 10 },
+          total: { type: 'integer', minimum: 0, example: 2 },
+          totalPages: { type: 'integer', minimum: 1, example: 1 },
         },
       },
       LoginRequest: {
@@ -146,8 +157,22 @@ export const openApiSpec = {
           assigned_to_id: { type: 'string', format: 'uuid', nullable: true },
           created_at: { type: 'string', format: 'date-time' },
           updated_at: { type: 'string', format: 'date-time' },
-          creator: { type: 'object', nullable: true, additionalProperties: true },
-          assignee: { type: 'object', nullable: true, additionalProperties: true },
+          creator: { $ref: '#/components/schemas/AuthUser' },
+          assignee: {
+            allOf: [{ $ref: '#/components/schemas/AuthUser' }],
+            nullable: true,
+          },
+        },
+      },
+      PaginatedTickets: {
+        type: 'object',
+        required: ['items', 'meta'],
+        properties: {
+          items: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/Ticket' },
+          },
+          meta: { $ref: '#/components/schemas/PaginationMeta' },
         },
       },
       CreateTicketRequest: {
@@ -183,9 +208,20 @@ export const openApiSpec = {
           {
             type: 'object',
             properties: {
+              data: { $ref: '#/components/schemas/PaginatedTickets' },
+            },
+          },
+        ],
+      },
+      UserListSuccessResponse: {
+        allOf: [
+          { $ref: '#/components/schemas/SuccessResponse' },
+          {
+            type: 'object',
+            properties: {
               data: {
                 type: 'array',
-                items: { $ref: '#/components/schemas/Ticket' },
+                items: { $ref: '#/components/schemas/AuthUser' },
               },
             },
           },
@@ -387,12 +423,28 @@ export const openApiSpec = {
             in: 'query',
             required: false,
             schema: { type: 'string', enum: ticketStatuses },
+            description: 'Filter tickets by workflow status.',
           },
           {
             name: 'priority',
             in: 'query',
             required: false,
             schema: { type: 'string', enum: ticketPriorities },
+            description: 'Filter tickets by priority.',
+          },
+          {
+            name: 'page',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', minimum: 1, default: 1 },
+            description: 'Page number for paginated results.',
+          },
+          {
+            name: 'pageSize',
+            in: 'query',
+            required: false,
+            schema: { type: 'integer', enum: [10, 25, 50], default: 10 },
+            description: 'Number of tickets returned per page.',
           },
         ],
         responses: {
@@ -430,6 +482,34 @@ export const openApiSpec = {
             },
           },
           400: { $ref: '#/components/responses/TicketBadRequest' },
+          401: { $ref: '#/components/responses/Unauthorized' },
+        },
+      },
+    },
+    '/api/users': {
+      get: {
+        tags: ['Users'],
+        summary: 'List organization users',
+        description: 'Returns users from the authenticated user organization for assignee selection and related UI flows.',
+        parameters: [
+          {
+            name: 'includeSelf',
+            in: 'query',
+            required: false,
+            schema: { type: 'boolean', default: true },
+            description: 'Whether to include the authenticated user in the response.',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Users fetched successfully',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/UserListSuccessResponse' },
+              },
+            },
+          },
+          400: { $ref: '#/components/responses/ValidationError' },
           401: { $ref: '#/components/responses/Unauthorized' },
         },
       },

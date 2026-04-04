@@ -16,7 +16,7 @@ export async function listTickets(
 ): Promise<void> {
   try {
     const user = (req as AuthenticatedRequest).user;
-    const filters = req.query as TicketFilters;
+    const filters = req.query as unknown as TicketFilters;
     const tickets = await ticketService.listTickets(user, filters);
 
     res.json({ success: true, data: tickets, message: 'Tickets fetched successfully' });

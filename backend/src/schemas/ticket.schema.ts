@@ -17,6 +17,8 @@ export const ticketIdParamsSchema = z.object({
 export const listTicketsQuerySchema = z.object({
   status: ticketStatusSchema.optional(),
   priority: ticketPrioritySchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().pipe(z.union([z.literal(10), z.literal(25), z.literal(50)])).default(10),
 });
 
 export const createTicketSchema = z.object({

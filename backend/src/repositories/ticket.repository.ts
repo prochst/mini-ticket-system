@@ -1,9 +1,12 @@
 import { Ticket, TicketPriority, TicketStatus } from '../models/Ticket';
 import { BaseRepository } from './BaseRepository';
+import { PaginatedResult } from '../types';
 
 export interface TicketFilters {
   status?: TicketStatus;
   priority?: TicketPriority;
+  page: number;
+  pageSize: 10 | 25 | 50;
 }
 
 export class TicketRepository extends BaseRepository<Ticket> {
@@ -11,22 +14,38 @@ export class TicketRepository extends BaseRepository<Ticket> {
     super(Ticket);
   }
 
-  async findAllWithFilters(organizationId: string, filters: TicketFilters): Promise<Ticket[]> {
-    const query = this.modelClass
+  async findAllWithFilters(
+    organizationId: string,
+    filters: TicketFilters
+  ): Promise<PaginatedResult<Ticket>> {
+    const baseQuery = this.modelClass
       .query()
       .where('organization_id', organizationId)
-      .withGraphFetched('[creator, assignee]')
       .orderBy('created_at', 'desc');
 
     if (filters.status) {
-      query.where('status', filters.status);
+      baseQuery.where('status', filters.status);
     }
 
     if (filters.priority) {
-      query.where('priority', filters.priority);
+      baseQuery.where('priority', filters.priority);
     }
 
-    return query as unknown as Ticket[];
+    const page = filters.page - 1;
+    const result = await baseQuery
+      .clone()
+      .withGraphFetched('[creator, assignee]')
+      .page(page, filters.pageSize);
+
+    return {
+      items: result.results as unknown as Ticket[],
+      meta: {
+        page: filters.page,
+        pageSize: filters.pageSize,
+        total: result.total,
+        totalPages: Math.max(1, Math.ceil(result.total / filters.pageSize)),
+      },
+    };
   }
 
   async findDetailedById(id: string, organizationId: string): Promise<Ticket | undefined> {

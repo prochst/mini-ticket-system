@@ -1,7 +1,7 @@
 import { AppError, ForbiddenError } from '../errors/AppError';
 import { Ticket, TicketPriority, TicketStatus } from '../models/Ticket';
 import { User } from '../models/User';
-import { UserRecord } from '../types';
+import { PaginatedResult, UserRecord } from '../types';
 import { TicketFilters, TicketRepository } from '../repositories/ticket.repository';
 
 export interface CreateTicketInput {
@@ -65,7 +65,7 @@ export class TicketService {
     });
   }
 
-  async listTickets(user: UserRecord, filters: TicketFilters): Promise<Ticket[]> {
+  async listTickets(user: UserRecord, filters: TicketFilters): Promise<PaginatedResult<Ticket>> {
     return this.ticketRepository.findAllWithFilters(user.organization_id, filters);
   }
 
