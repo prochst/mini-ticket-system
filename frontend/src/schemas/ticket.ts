@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const ticketStatuses = ['open', 'in_progress', 'resolved', 'closed'] as const;
 export const ticketPriorities = ['low', 'medium', 'high', 'critical'] as const;
-export const pageSizes = [10, 25, 50] as const;
+export const pageSizes = [5, 15, 30] as const;
 
 export const ticketStatusSchema = z.enum(ticketStatuses);
 export const ticketPrioritySchema = z.enum(ticketPriorities);

@@ -67,7 +67,7 @@ export const openApiSpec = {
         required: ['page', 'pageSize', 'total', 'totalPages'],
         properties: {
           page: { type: 'integer', minimum: 1, example: 1 },
-          pageSize: { type: 'integer', enum: [10, 25, 50], example: 10 },
+          pageSize: { type: 'integer', enum: [5, 15, 30], example: 5 },
           total: { type: 'integer', minimum: 0, example: 2 },
           totalPages: { type: 'integer', minimum: 1, example: 1 },
         },
@@ -443,7 +443,7 @@ export const openApiSpec = {
             name: 'pageSize',
             in: 'query',
             required: false,
-            schema: { type: 'integer', enum: [10, 25, 50], default: 10 },
+            schema: { type: 'integer', enum: [5, 15, 30], default: 5 },
             description: 'Number of tickets returned per page.',
           },
         ],

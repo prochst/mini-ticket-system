@@ -40,7 +40,7 @@ export interface TicketListFilters {
   status?: TicketStatus;
   priority?: TicketPriority;
   page: number;
-  pageSize: 10 | 25 | 50;
+  pageSize: 5 | 15 | 30;
 }
 
 export interface CreateTicketInput {

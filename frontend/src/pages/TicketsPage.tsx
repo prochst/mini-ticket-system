@@ -130,14 +130,12 @@ export default function TicketsPage() {
   const currentStatus = searchParams.get('status');
   const currentPriority = searchParams.get('priority');
   const currentPage = Number(searchParams.get('page') || '1');
-  const currentPageSize = Number(searchParams.get('pageSize') || '10');
+  const currentPageSize = Number(searchParams.get('pageSize') || '5');
   const currentModal = searchParams.get('modal');
   const currentTicketId = searchParams.get('ticketId');
 
   const filters = useMemo<TicketListFilters>(() => {
-    const pageSize = pageSizes.includes(currentPageSize as 10 | 25 | 50)
-      ? (currentPageSize as 10 | 25 | 50)
-      : 10;
+    const pageSize = pageSizes.find((size) => size === currentPageSize) ?? 5;
 
     return {
       status: ticketStatuses.includes(currentStatus as TicketStatus)
@@ -156,6 +154,7 @@ export default function TicketsPage() {
   const hasActiveFilters = !!filters.status || !!filters.priority;
   const canGoPrev = filters.page > 1;
   const canGoNext = filters.page < totalPages;
+  const displayedCount = ticketItems.length;
 
   const updateSearchParams = useCallback(
     (updates: Record<string, string | null>) => {
@@ -325,7 +324,7 @@ export default function TicketsPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
               <h1 className="text-3xl font-semibold text-slate-900">Tickets</h1>
               <span className="inline-flex w-fit rounded-full bg-white px-3 py-1 text-sm font-medium text-blue-700 shadow-sm ring-1 ring-blue-100">
-                {total} total tickets
+                {total} tickets
               </span>
             </div>
             <p className="mt-2 max-w-2xl text-sm text-slate-500">
@@ -392,13 +391,6 @@ export default function TicketsPage() {
             >
               Reset filters
             </button>
-            <button
-              type="button"
-              onClick={handleOpenCreateModal}
-              className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
-            >
-              New ticket
-            </button>
           </div>
         </div>
       </section>
@@ -461,7 +453,7 @@ export default function TicketsPage() {
         <div className="rounded-3xl border border-blue-100 bg-blue-50 px-5 py-4 shadow-sm">
           <div className="grid gap-4 lg:grid-cols-3 lg:items-center">
             <div className="text-center text-sm text-slate-600 lg:text-left lg:justify-self-start">
-              {total} results
+              Showing {displayedCount} of {total} results
             </div>
 
             <div className="flex items-center justify-center gap-2 lg:justify-self-center">

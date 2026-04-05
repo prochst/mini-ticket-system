@@ -70,7 +70,7 @@ describe('TicketService', () => {
 
     ticketRepository.findAllWithFilters.mockResolvedValue({
       items: [],
-      meta: { page: 1, pageSize: 10, total: 0, totalPages: 1 },
+      meta: { page: 1, pageSize: 15, total: 0, totalPages: 1 },
     });
 
     const service = new TicketService({
@@ -78,11 +78,11 @@ describe('TicketService', () => {
       findUserById,
     });
 
-    await service.listTickets(authenticatedUser, { status: 'open', page: 1, pageSize: 10 });
+    await service.listTickets(authenticatedUser, { status: 'open', page: 1, pageSize: 15 });
 
     expect(ticketRepository.findAllWithFilters).toHaveBeenCalledWith(
       authenticatedUser.organization_id,
-      { status: 'open', page: 1, pageSize: 10 }
+      { status: 'open', page: 1, pageSize: 15 }
     );
   });
 
