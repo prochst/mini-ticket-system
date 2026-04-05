@@ -1,10 +1,10 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { ForbiddenError } from '../errors/AppError';
 import { Ticket } from '../models/Ticket';
-import { User } from '../models/User';
 import { TicketFilters } from '../repositories/ticket.repository';
 import { TicketService } from '../services/ticket.service';
 import { PaginatedResult, UserRecord } from '../types';
+import { PublicUserRecord } from '../repositories/user.repository';
 
 type TicketRepositoryMock = {
   findAllWithFilters: jest.MockedFunction<
@@ -20,9 +20,11 @@ type TicketRepositoryMock = {
   delete: jest.MockedFunction<(id: string, organizationId: string) => Promise<number>>;
 };
 
-type FindUserByIdMock = jest.MockedFunction<
-  (userId: string) => Promise<Pick<User, 'id' | 'organization_id'> | undefined>
->;
+type UserRepositoryMock = {
+  findPublicByIdInOrganization: jest.MockedFunction<
+    (userId: string, organizationId: string) => Promise<PublicUserRecord | undefined>
+  >;
+};
 
 const authenticatedUser: UserRecord = {
   id: '00000000-0000-0000-0000-000000000001',
@@ -59,14 +61,16 @@ function createTicketRepositoryMock(): TicketRepositoryMock {
   };
 }
 
-function createFindUserByIdMock(): FindUserByIdMock {
-  return jest.fn() as FindUserByIdMock;
+function createUserRepositoryMock(): UserRepositoryMock {
+  return {
+    findPublicByIdInOrganization: jest.fn() as UserRepositoryMock['findPublicByIdInOrganization'],
+  };
 }
 
 describe('TicketService', () => {
   it('passes organizationId into list queries', async () => {
     const ticketRepository = createTicketRepositoryMock();
-    const findUserById = createFindUserByIdMock();
+    const userRepository = createUserRepositoryMock();
 
     ticketRepository.findAllWithFilters.mockResolvedValue({
       items: [],
@@ -75,7 +79,7 @@ describe('TicketService', () => {
 
     const service = new TicketService({
       ticketRepository,
-      findUserById,
+      userRepository,
     });
 
     await service.listTickets(authenticatedUser, { status: 'open', page: 1, pageSize: 15 });
@@ -88,15 +92,12 @@ describe('TicketService', () => {
 
   it('rejects assignees from another organization', async () => {
     const ticketRepository = createTicketRepositoryMock();
-    const findUserById = createFindUserByIdMock();
-    findUserById.mockResolvedValue({
-      id: '00000000-0000-0000-0000-000000000004',
-      organization_id: 'b0000000-0000-0000-0000-000000000002',
-    });
+    const userRepository = createUserRepositoryMock();
+    userRepository.findPublicByIdInOrganization.mockResolvedValue(undefined);
 
     const service = new TicketService({
       ticketRepository,
-      findUserById,
+      userRepository,
     });
 
     await expect(
@@ -112,12 +113,12 @@ describe('TicketService', () => {
 
   it('rejects invalid status transitions', async () => {
     const ticketRepository = createTicketRepositoryMock();
-    const findUserById = createFindUserByIdMock();
+    const userRepository = createUserRepositoryMock();
     ticketRepository.findDetailedById.mockResolvedValue(createTicket({ status: 'open' }));
 
     const service = new TicketService({
       ticketRepository,
-      findUserById,
+      userRepository,
     });
 
     await expect(
@@ -132,14 +133,14 @@ describe('TicketService', () => {
 
   it('allows only the creator to delete a ticket', async () => {
     const ticketRepository = createTicketRepositoryMock();
-    const findUserById = createFindUserByIdMock();
+    const userRepository = createUserRepositoryMock();
     ticketRepository.findDetailedById.mockResolvedValue(
       createTicket({ created_by_id: '00000000-0000-0000-0000-000000000002' })
     );
 
     const service = new TicketService({
       ticketRepository,
-      findUserById,
+      userRepository,
     });
 
     await expect(

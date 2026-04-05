@@ -19,9 +19,7 @@ export async function requireAuth(
     const token = authHeader.split(' ')[1];
     const payload = jwt.verify(token, config.jwt.secret) as JWTPayload;
 
-    const user = await User.query()
-      .findById(payload.userId)
-      .select('id', 'email', 'name', 'organization_id', 'created_at', 'updated_at');
+    const user = await User.query().findById(payload.userId).modify('sessionFields');
 
     if (!user) {
       throw new UnauthorizedError('User not found');

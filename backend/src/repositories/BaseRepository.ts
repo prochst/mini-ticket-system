@@ -1,43 +1,62 @@
-import { Model, ModelClass } from 'objection';
+import { Model, ModelClass, PartialModelObject } from 'objection';
 
-export class BaseRepository<T extends Model> {
+type OrganizationScopedModel = Model & {
+  id: string;
+  organization_id: string;
+};
+
+export class BaseRepository<T extends OrganizationScopedModel> {
   constructor(protected modelClass: ModelClass<T>) {}
 
+  protected get tableName(): string {
+    return this.modelClass.tableName;
+  }
+
+  protected column(columnName: string): string {
+    return `${this.tableName}.${columnName}`;
+  }
+
+  protected query() {
+    return this.modelClass.query();
+  }
+
+  protected queryForOrganization(organizationId: string) {
+    return this.query().where(this.column('organization_id'), organizationId);
+  }
+
   async findById(id: string, organizationId: string): Promise<T | undefined> {
-    return this.modelClass
-      .query()
-      .findById(id)
-      .where('organization_id', organizationId) as unknown as T | undefined;
+    return this.queryForOrganization(organizationId)
+      .where(this.column('id'), id)
+      .first() as unknown as T | undefined;
   }
 
   async findAll(organizationId: string): Promise<T[]> {
-    return this.modelClass
-      .query()
-      .where('organization_id', organizationId) as unknown as T[];
+    return this.queryForOrganization(organizationId) as unknown as T[];
   }
 
-  async create(data: Partial<T>): Promise<T> {
-    return this.modelClass
-      .query()
-      .insert(data)
-      .returning('*') as unknown as Promise<T>;
+  async create(data: PartialModelObject<T>): Promise<T> {
+    return this.query().insertAndFetch(data) as unknown as Promise<T>;
   }
 
-  async update(id: string, organizationId: string, data: Partial<T>): Promise<T | undefined> {
-    // First verify the record belongs to this organization
-    const existing = await this.findById(id, organizationId);
-    if (!existing) return undefined;
+  async update(
+    id: string,
+    organizationId: string,
+    data: PartialModelObject<T>
+  ): Promise<T | undefined> {
+    const updatedCount = await this.queryForOrganization(organizationId)
+      .where(this.column('id'), id)
+      .patch(data);
 
-    return this.modelClass
-      .query()
-      .patchAndFetchById(id, data) as unknown as T;
+    if (!updatedCount) {
+      return undefined;
+    }
+
+    return this.findById(id, organizationId);
   }
 
   async delete(id: string, organizationId: string): Promise<number> {
-    return this.modelClass
-      .query()
+    return this.queryForOrganization(organizationId)
       .delete()
-      .where('id', id)
-      .where('organization_id', organizationId) as unknown as number;
+      .where(this.column('id'), id) as unknown as number;
   }
 }

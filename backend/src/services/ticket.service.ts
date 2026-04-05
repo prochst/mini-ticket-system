@@ -1,8 +1,8 @@
 import { AppError, ForbiddenError } from '../errors/AppError';
 import { Ticket, TicketPriority, TicketStatus } from '../models/Ticket';
-import { User } from '../models/User';
 import { PaginatedResult, UserRecord } from '../types';
 import { TicketFilters, TicketRepository } from '../repositories/ticket.repository';
+import { PublicUserRecord, UserRepository } from '../repositories/user.repository';
 
 export interface CreateTicketInput {
   title: string;
@@ -27,7 +27,7 @@ interface TicketServiceDependencies {
     TicketRepository,
     'findAllWithFilters' | 'findDetailedById' | 'createTicket' | 'updateTicket' | 'delete'
   >;
-  findUserById: (userId: string) => Promise<Pick<User, 'id' | 'organization_id'> | undefined>;
+  userRepository: Pick<UserRepository, 'findPublicByIdInOrganization'>;
 }
 
 const ALLOWED_STATUS_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
@@ -55,14 +55,11 @@ function createInvalidTransitionError(from: TicketStatus, to: TicketStatus): App
 
 export class TicketService {
   private readonly ticketRepository: TicketServiceDependencies['ticketRepository'];
-  private readonly findUserById: TicketServiceDependencies['findUserById'];
+  private readonly userRepository: TicketServiceDependencies['userRepository'];
 
   constructor(dependencies?: Partial<TicketServiceDependencies>) {
     this.ticketRepository = dependencies?.ticketRepository ?? new TicketRepository();
-    this.findUserById = dependencies?.findUserById ?? (async (userId: string) => {
-      const user = await User.query().findById(userId).select('id', 'organization_id');
-      return user ?? undefined;
-    });
+    this.userRepository = dependencies?.userRepository ?? new UserRepository();
   }
 
   async listTickets(user: UserRecord, filters: TicketFilters): Promise<PaginatedResult<Ticket>> {
@@ -163,8 +160,12 @@ export class TicketService {
       return;
     }
 
-    const assignee = await this.findUserById(assignedToId);
-    if (!assignee || assignee.organization_id !== organizationId) {
+    const assignee = await this.userRepository.findPublicByIdInOrganization(
+      assignedToId,
+      organizationId
+    );
+
+    if (!assignee) {
       throw createInvalidAssigneeError();
     }
   }

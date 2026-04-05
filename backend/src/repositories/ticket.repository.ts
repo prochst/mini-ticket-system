@@ -2,6 +2,8 @@ import { Ticket, TicketPriority, TicketStatus } from '../models/Ticket';
 import { BaseRepository } from './BaseRepository';
 import { PaginatedResult } from '../types';
 
+const TICKET_GRAPH = '[creator(publicFields), assignee(publicFields)]';
+
 export interface TicketFilters {
   status?: TicketStatus;
   priority?: TicketPriority;
@@ -14,31 +16,42 @@ export class TicketRepository extends BaseRepository<Ticket> {
     super(Ticket);
   }
 
+  private withOrganizationScopedGraph(
+    query: Ticket['QueryBuilderType'],
+    organizationId: string
+  ): Ticket['QueryBuilderType'] {
+    return query
+      .withGraphFetched(TICKET_GRAPH)
+      .modifyGraph('creator', (builder) => {
+        builder.where('users.organization_id', organizationId);
+      })
+      .modifyGraph('assignee', (builder) => {
+        builder.where('users.organization_id', organizationId);
+      });
+  }
+
   async findAllWithFilters(
     organizationId: string,
     filters: TicketFilters
   ): Promise<PaginatedResult<Ticket>> {
-    const baseQuery = this.modelClass
-      .query()
-      .where('organization_id', organizationId)
-      .orderBy('created_at', 'desc');
+    const baseQuery = this.queryForOrganization(organizationId).orderBy(this.column('created_at'), 'desc');
 
     if (filters.status) {
-      baseQuery.where('status', filters.status);
+      baseQuery.where(this.column('status'), filters.status);
     }
 
     if (filters.priority) {
-      baseQuery.where('priority', filters.priority);
+      baseQuery.where(this.column('priority'), filters.priority);
     }
 
     const page = filters.page - 1;
-    const result = await baseQuery
-      .clone()
-      .withGraphFetched('[creator, assignee]')
-      .page(page, filters.pageSize);
+    const result = await this.withOrganizationScopedGraph(baseQuery.clone(), organizationId).page(
+      page,
+      filters.pageSize
+    );
 
     return {
-      items: result.results as unknown as Ticket[],
+      items: result.results as Ticket[],
       meta: {
         page: filters.page,
         pageSize: filters.pageSize,
@@ -49,12 +62,12 @@ export class TicketRepository extends BaseRepository<Ticket> {
   }
 
   async findDetailedById(id: string, organizationId: string): Promise<Ticket | undefined> {
-    return this.modelClass
-      .query()
-      .where('id', id)
-      .where('organization_id', organizationId)
-      .withGraphFetched('[creator, assignee]')
-      .first() as unknown as Ticket | undefined;
+    const ticket = await this.withOrganizationScopedGraph(
+      this.queryForOrganization(organizationId).where(this.column('id'), id),
+      organizationId
+    ).first();
+
+    return ticket as Ticket | undefined;
   }
 
   async createTicket(data: Partial<Ticket>): Promise<Ticket> {

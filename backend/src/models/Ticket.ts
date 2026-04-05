@@ -1,5 +1,6 @@
 import { RelationMappings } from 'objection';
 import { BaseModel } from './BaseModel';
+import { Organization } from './Organization';
 import { User } from './User';
 
 export const TICKET_STATUSES = ['open', 'in_progress', 'resolved', 'closed'] as const;
@@ -19,11 +20,17 @@ export class Ticket extends BaseModel {
   created_by_id!: string;
   assigned_to_id?: string | null;
 
+  organization?: Organization;
   creator?: User;
   assignee?: User | null;
 
   static get relationMappings(): RelationMappings {
     return {
+      organization: {
+        relation: BaseModel.BelongsToOneRelation,
+        modelClass: Organization,
+        join: { from: 'tickets.organization_id', to: 'organizations.id' },
+      },
       creator: {
         relation: BaseModel.BelongsToOneRelation,
         modelClass: User,

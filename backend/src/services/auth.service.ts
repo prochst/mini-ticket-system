@@ -41,7 +41,7 @@ export class AuthService {
     try {
       const payload = jwt.verify(refreshToken, config.jwt.refreshSecret) as JWTPayload;
 
-      const user = await User.query().findById(payload.userId);
+      const user = await User.query().findById(payload.userId).modify('publicFields');
       if (!user) {
         throw new UnauthorizedError('User not found');
       }
