@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { ForbiddenError } from '../errors/AppError';
-import { Ticket } from '../models/Ticket';
+import { Ticket, TicketStatus } from '../models/Ticket';
 import { TicketFilters } from '../repositories/ticket.repository';
 import { TicketService } from '../services/ticket.service';
 import { PaginatedResult, UserRecord } from '../types';
@@ -67,6 +67,24 @@ function createUserRepositoryMock(): UserRepositoryMock {
   };
 }
 
+const allowedTransitions: Array<[TicketStatus, TicketStatus]> = [
+  ['open', 'in_progress'],
+  ['in_progress', 'resolved'],
+  ['resolved', 'in_progress'],
+  ['resolved', 'closed'],
+];
+
+const invalidTransitions: Array<[TicketStatus, TicketStatus]> = [
+  ['open', 'resolved'],
+  ['open', 'closed'],
+  ['in_progress', 'open'],
+  ['in_progress', 'closed'],
+  ['resolved', 'open'],
+  ['closed', 'open'],
+  ['closed', 'in_progress'],
+  ['closed', 'resolved'],
+];
+
 describe('TicketService', () => {
   it('passes organizationId into list queries', async () => {
     const ticketRepository = createTicketRepositoryMock();
@@ -111,10 +129,13 @@ describe('TicketService', () => {
     });
   });
 
-  it('rejects invalid status transitions', async () => {
+  it.each(allowedTransitions)('allows status transition %s -> %s', async (fromStatus, toStatus) => {
     const ticketRepository = createTicketRepositoryMock();
     const userRepository = createUserRepositoryMock();
-    ticketRepository.findDetailedById.mockResolvedValue(createTicket({ status: 'open' }));
+    const updatedTicket = createTicket({ status: toStatus });
+
+    ticketRepository.findDetailedById.mockResolvedValue(createTicket({ status: fromStatus }));
+    ticketRepository.updateTicket.mockResolvedValue(updatedTicket);
 
     const service = new TicketService({
       ticketRepository,
@@ -123,13 +144,41 @@ describe('TicketService', () => {
 
     await expect(
       service.changeStatus('10000000-0000-0000-0000-000000000001', authenticatedUser, {
-        status: 'closed',
+        status: toStatus,
       })
-    ).rejects.toMatchObject({
-      code: 'INVALID_STATUS_TRANSITION',
-      statusCode: 400,
-    });
+    ).resolves.toEqual(updatedTicket);
+
+    expect(ticketRepository.updateTicket).toHaveBeenCalledWith(
+      '10000000-0000-0000-0000-000000000001',
+      authenticatedUser.organization_id,
+      { status: toStatus }
+    );
   });
+
+  it.each(invalidTransitions)(
+    'rejects invalid status transition %s -> %s',
+    async (fromStatus, toStatus) => {
+      const ticketRepository = createTicketRepositoryMock();
+      const userRepository = createUserRepositoryMock();
+      ticketRepository.findDetailedById.mockResolvedValue(createTicket({ status: fromStatus }));
+
+      const service = new TicketService({
+        ticketRepository,
+        userRepository,
+      });
+
+      await expect(
+        service.changeStatus('10000000-0000-0000-0000-000000000001', authenticatedUser, {
+          status: toStatus,
+        })
+      ).rejects.toMatchObject({
+        code: 'INVALID_STATUS_TRANSITION',
+        statusCode: 400,
+      });
+
+      expect(ticketRepository.updateTicket).not.toHaveBeenCalled();
+    }
+  );
 
   it('allows only the creator to delete a ticket', async () => {
     const ticketRepository = createTicketRepositoryMock();

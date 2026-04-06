@@ -50,14 +50,24 @@ const allowedTransitions: Record<TicketStatus, TicketStatus[]> = {
   closed: [],
 };
 
-function formatDate(date: string) {
+function formatDate(date?: string | null) {
+  if (!date) {
+    return 'N/A';
+  }
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return 'N/A';
+  }
+
   return new Intl.DateTimeFormat('cs-CZ', {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(date));
+  }).format(parsedDate);
 }
 
 function StatusBadge({ status }: { status: TicketStatus }) {
@@ -430,7 +440,7 @@ export default function TicketsPage() {
                       {ticket.description || 'No description provided.'}
                     </p>
                   </div>
-                  <div className="grid gap-2 text-sm text-slate-500 sm:grid-cols-2 lg:min-w-[280px] lg:grid-cols-1">
+                  <div className="grid gap-1 text-sm text-slate-500 sm:grid-cols-2 lg:min-w-[280px] lg:grid-cols-1">
                     <p>
                       <span className="font-medium text-slate-700">Creator:</span>{' '}
                       {ticket.creator?.name || 'Unknown'}
@@ -438,6 +448,10 @@ export default function TicketsPage() {
                     <p>
                       <span className="font-medium text-slate-700">Assignee:</span>{' '}
                       {ticket.assignee?.name || 'Unassigned'}
+                    </p>
+                    <p>
+                      <span className="font-medium text-slate-700">Created:</span>{' '}
+                      {formatDate(ticket.created_at)}
                     </p>
                     <p>
                       <span className="font-medium text-slate-700">Updated:</span>{' '}
@@ -554,18 +568,22 @@ export default function TicketsPage() {
                 <section className="space-y-4 rounded-2xl border border-slate-200 p-4">
                   <div>
                     <h4 className="text-sm font-semibold uppercase tracking-wide text-slate-500">Metadata</h4>
-                    <dl className="mt-3 space-y-2 text-sm text-slate-600">
-                      <div>
+                    <dl className="mt-3 grid gap-3 text-sm text-slate-600">
+                      <div className="rounded-2xl bg-slate-50 px-3 py-2">
                         <dt className="font-medium text-slate-800">Assignee</dt>
-                        <dd>{selectedTicket.assignee?.name || 'Unassigned'}</dd>
+                        <dd className="mt-1">{selectedTicket.assignee?.name || 'Unassigned'}</dd>
                       </div>
-                      <div>
+                      <div className="rounded-2xl bg-slate-50 px-3 py-2">
                         <dt className="font-medium text-slate-800">Creator</dt>
-                        <dd>{selectedTicket.creator?.name || 'Unknown'}</dd>
+                        <dd className="mt-1">{selectedTicket.creator?.name || 'Unknown'}</dd>
                       </div>
-                      <div>
+                      <div className="rounded-2xl bg-slate-50 px-3 py-2">
+                        <dt className="font-medium text-slate-800">Created</dt>
+                        <dd className="mt-1">{formatDate(selectedTicket.created_at)}</dd>
+                      </div>
+                      <div className="rounded-2xl bg-slate-50 px-3 py-2">
                         <dt className="font-medium text-slate-800">Updated</dt>
-                        <dd>{formatDate(selectedTicket.updated_at)}</dd>
+                        <dd className="mt-1">{formatDate(selectedTicket.updated_at)}</dd>
                       </div>
                     </dl>
                   </div>
